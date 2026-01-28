@@ -6,30 +6,38 @@
 <title>Şahsi Muhasebe</title>
 
 <style>
-body{margin:0;font-family:system-ui;background:#f1f3f6}
-header{background:#111827;color:#fff;padding:14px;text-align:center}
+:root{
+  --bg:#0f172a;
+  --card:#020617;
+  --text:#e5e7eb;
+  --muted:#9ca3af;
+  --primary:#2563eb;
+  --green:#14532d;
+  --red:#7f1d1d;
+}
+body{margin:0;font-family:system-ui;background:var(--bg);color:var(--text)}
+header{padding:14px;text-align:center;font-weight:bold}
 .monthbar{display:flex;justify-content:space-between;align-items:center;padding:10px}
 .dashboard{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px}
-.card{background:#fff;padding:10px;border-radius:12px;text-align:center}
-.card h4{margin:0;font-size:13px;color:#6b7280}
-.card span{font-weight:bold}
-.tabs{display:flex;margin:10px;background:#fff;border-radius:12px;overflow:hidden}
-.tabs button{flex:1;padding:12px;border:none;background:#e5e7eb}
-.tabs button.active{background:#2563eb;color:#fff}
+.card{background:var(--card);padding:10px;border-radius:12px;text-align:center}
+.card h4{margin:0;font-size:13px;color:var(--muted)}
+.tabs{display:flex;margin:10px;background:var(--card);border-radius:12px;overflow:hidden}
+.tabs button{flex:1;padding:12px;border:none;background:#020617;color:var(--text)}
+.tabs button.active{background:var(--primary)}
 .section{display:none;padding:10px}
 .section.active{display:block}
-.box{background:#fff;padding:12px;border-radius:12px;margin-bottom:10px}
-input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #ccc}
-button.main{width:100%;padding:10px;background:#2563eb;color:#fff;border:none;border-radius:8px;margin-top:8px}
+.box{background:var(--card);padding:12px;border-radius:12px;margin-bottom:10px}
+input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:none;background:#020617;color:var(--text)}
+button.main{width:100%;padding:10px;background:var(--primary);color:#fff;border:none;border-radius:8px;margin-top:8px}
 .item{padding:10px;border-radius:10px;margin-top:6px;display:flex;justify-content:space-between;align-items:center}
-.green{background:#dcfce7}
-.red{background:#fee2e2}
+.green{background:var(--green)}
+.red{background:var(--red)}
 </style>
 </head>
 
 <body>
 
-<header><h2>Şahsi Muhasebe</h2></header>
+<header>Şahsi Muhasebe</header>
 
 <div class="monthbar">
 <button onclick="changeMonth(-1)">◀</button>
@@ -51,7 +59,6 @@ button.main{width:100%;padding:10px;background:#2563eb;color:#fff;border:none;bo
 <button onclick="openTab('payment',this)">Borç Ödeme</button>
 </div>
 
-<!-- GELİR -->
 <div id="income" class="section active">
 <div class="box">
 <input id="incomeName" placeholder="Gelir nereden?">
@@ -61,7 +68,6 @@ button.main{width:100%;padding:10px;background:#2563eb;color:#fff;border:none;bo
 <div id="incomeList"></div>
 </div>
 
-<!-- GİDER -->
 <div id="expense" class="section">
 <div class="box">
 <input id="expenseName" placeholder="Gider nedir?">
@@ -71,7 +77,6 @@ button.main{width:100%;padding:10px;background:#2563eb;color:#fff;border:none;bo
 <div id="expenseList"></div>
 </div>
 
-<!-- BORÇLAR -->
 <div id="debts" class="section">
 <div class="box">
 <input id="debtName" placeholder="Borç kime?">
@@ -81,7 +86,6 @@ button.main{width:100%;padding:10px;background:#2563eb;color:#fff;border:none;bo
 <div id="debtMasterList"></div>
 </div>
 
-<!-- BORÇ ÖDEME -->
 <div id="payment" class="section">
 <div class="box">
 <select id="debtSelect"></select>
@@ -93,31 +97,23 @@ button.main{width:100%;padding:10px;background:#2563eb;color:#fff;border:none;bo
 
 <script>
 let now=new Date(),m=now.getMonth(),y=now.getFullYear()
-let data={},debts=[]
+let data=JSON.parse(localStorage.getItem("data")||"{}")
+let debts=JSON.parse(localStorage.getItem("debts")||"[]")
 
 const months=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"]
-
 function key(){return y+"-"+m}
-function init(){
-if(!data[key()])data[key()]={income:[],expense:[],payments:[]}
-render()
-}
+function save(){localStorage.setItem("data",JSON.stringify(data));localStorage.setItem("debts",JSON.stringify(debts))}
+function init(){if(!data[key()])data[key()]={income:[],expense:[],payments:[]};render()}
 
 function render(){
 monthTitle.innerText=months[m]+" "+y
-
 let inc=0,exp=0,paid=0,totalDebt=0
+incomeList.innerHTML=expenseList.innerHTML=paymentList.innerHTML=debtMasterList.innerHTML=debtSelect.innerHTML=""
 
-incomeList.innerHTML=""
-expenseList.innerHTML=""
-paymentList.innerHTML=""
-debtMasterList.innerHTML=""
-debtSelect.innerHTML=""
-
-debts.forEach(d=>{
+debts.forEach((d,i)=>{
 totalDebt+=d.amount
 debtMasterList.innerHTML+=`<div class="item">${d.name} - ${d.amount} ₺</div>`
-debtSelect.innerHTML+=`<option value="${debts.indexOf(d)}">${d.name} (${d.amount} ₺)</option>`
+debtSelect.innerHTML+=`<option value="${i}">${d.name} (${d.amount} ₺)</option>`
 })
 
 data[key()].income.forEach(i=>{
@@ -142,52 +138,20 @@ incomeTotal.innerText=inc+" ₺"
 expenseTotal.innerText=exp+" ₺"
 profit.innerText=(inc-exp-paid)+" ₺"
 totalDebtView.innerText=totalDebt+" ₺"
+save()
 }
 
 function openTab(t,b){
 document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"))
 document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"))
-document.getElementById(t).classList.add("active")
-b.classList.add("active")
+document.getElementById(t).classList.add("active");b.classList.add("active")
 }
-
-function changeMonth(v){
-m+=v
-if(m<0){m=11;y--}
-if(m>11){m=0;y++}
-init()
-}
-
-function addIncome(){
-data[key()].income.push({id:Date.now(),name:incomeName.value,amount:+incomeAmount.value,ok:false})
-incomeName.value=incomeAmount.value=""
-render()
-}
-function markIncome(id){
-data[key()].income.find(i=>i.id===id).ok=true
-render()
-}
-
-function addExpense(){
-data[key()].expense.push({name:expenseName.value,amount:+expenseAmount.value})
-expenseName.value=expenseAmount.value=""
-render()
-}
-
-function addDebt(){
-debts.push({name:debtName.value,amount:+debtAmountAdd.value})
-debtName.value=debtAmountAdd.value=""
-render()
-}
-
-function payDebt(){
-let i=debtSelect.value,amt=+paymentAmount.value
-if(!amt||debts[i].amount<amt)return
-debts[i].amount-=amt
-data[key()].payments.push({name:debts[i].name,amount:amt})
-paymentAmount.value=""
-render()
-}
+function changeMonth(v){m+=v;if(m<0){m=11;y--}if(m>11){m=0;y++}init()}
+function addIncome(){data[key()].income.push({id:Date.now(),name:incomeName.value,amount:+incomeAmount.value,ok:false});incomeName.value=incomeAmount.value="";render()}
+function markIncome(id){data[key()].income.find(i=>i.id===id).ok=true;render()}
+function addExpense(){data[key()].expense.push({name:expenseName.value,amount:+expenseAmount.value});expenseName.value=expenseAmount.value="";render()}
+function addDebt(){debts.push({name:debtName.value,amount:+debtAmountAdd.value});debtName.value=debtAmountAdd.value="";render()}
+function payDebt(){let i=debtSelect.value,amt=+paymentAmount.value;if(!amt||debts[i].amount<amt)return;debts[i].amount-=amt;data[key()].payments.push({name:debts[i].name,amount:amt});paymentAmount.value="";render()}
 
 init()
 </script>
